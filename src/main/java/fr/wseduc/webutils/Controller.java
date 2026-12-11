@@ -17,6 +17,8 @@
 package fr.wseduc.webutils;
 
 import fr.wseduc.webutils.http.Binding;
+import fr.wseduc.webutils.http.CacheBan;
+import fr.wseduc.webutils.http.CacheBanHandler;
 import fr.wseduc.webutils.http.HttpMethod;
 import fr.wseduc.webutils.http.Renders;
 import fr.wseduc.webutils.http.TraceIdContextHandler;
@@ -173,13 +175,14 @@ public abstract class Controller extends Renders {
 			final MethodHandle mh = lookup.bind(this, method,
 					MethodType.methodType(void.class, HttpServerRequest.class));
 			final String qualifiedName = this.getClass().getName() + "|" + method;
+			final CacheBanHandler cacheBan = cacheBanHandler(method);
 			return new XSSHandler() {
 
 				@Override
 				public void filter(final HttpServerRequest request) {
 					accessLogger.log(request, v -> {
 						try {
-							doExecuteInvoke(mh, request, qualifiedName, false);
+							doExecuteInvoke(mh, request, qualifiedName, false, cacheBan);
 						} catch (Throwable e) {
 							if (!(e instanceof IllegalStateException) ||
 									!"Response is closed".equals(e.getMessage())) {
@@ -208,12 +211,13 @@ public abstract class Controller extends Renders {
 			final MethodHandle mh = lookup.bind(this, method,
 					MethodType.methodType(void.class, HttpServerRequest.class));
 			final String qualifiedName = this.getClass().getName() + "|" + method;
+			final CacheBanHandler cacheBan = cacheBanHandler(method);
 			return new SecurityHandler() {
 
 				@Override
 				public void filter(HttpServerRequest request) {
 					try {
-						doExecuteInvoke(mh, request, qualifiedName, true);
+						doExecuteInvoke(mh, request, qualifiedName, true, cacheBan);
 					} catch (Throwable e) {
 						if (!(e instanceof IllegalStateException) ||
 								!"Response is closed".equals(e.getMessage())) {
@@ -236,8 +240,17 @@ public abstract class Controller extends Renders {
 		}
 	}
 
+	/**
+	 * @return the handler adding the Varnish ban headers if the method is annotated by {@link CacheBan}, else null
+	 * @throws IllegalArgumentException if the annotation is invalid
+	 */
+	private CacheBanHandler cacheBanHandler(String method) throws NoSuchMethodException {
+		return CacheBanHandler.of(this.getClass().getMethod(method, HttpServerRequest.class)
+				.getAnnotation(CacheBan.class));
+	}
+
 	private void doExecuteInvoke(MethodHandle mh, HttpServerRequest request,
-								 String qualifiedName, boolean secured) throws Throwable {
+								 String qualifiedName, boolean secured, CacheBanHandler cacheBan) throws Throwable {
 		final Context ctx = Vertx.currentContext();
 		String traceId = TraceIdContextHandler.getTraceId(ctx, request);
 		//regex that transform full qualified class into short one:  o.e.a.controllers.AdminController for ex
@@ -269,6 +282,9 @@ public abstract class Controller extends Renders {
 					log.debug(String.format("[%s] End of method : %s", traceId, shortQualifiedName));
 				}
 			});
+		}
+		if (cacheBan != null) {
+			cacheBan.install(request, config);
 		}
 		//invoke the target method on the controller
 		mh.invokeExact(request);
