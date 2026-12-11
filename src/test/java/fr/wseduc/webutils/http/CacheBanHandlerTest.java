@@ -158,6 +158,18 @@ public class CacheBanHandlerTest {
 	}
 
 	@Test
+	public void disabledUnlessConfigured() throws Exception {
+		final CacheBan annotation = CacheBanHandlerTest.class.getMethod("urlAndSession").getAnnotation(CacheBan.class);
+		assertNull(CacheBanHandler.of(annotation, null));
+		assertNull(CacheBanHandler.of(annotation, new JsonObject()));
+		assertNull(CacheBanHandler.of(annotation, new JsonObject().put("ban-cache-enabled", false)));
+		assertNotNull(CacheBanHandler.of(annotation, new JsonObject().put("ban-cache-enabled", true)));
+		// Disabled: even an invalid annotation is ignored
+		final CacheBan empty = CacheBanHandlerTest.class.getMethod("empty").getAnnotation(CacheBan.class);
+		assertNull(CacheBanHandler.of(empty, new JsonObject()));
+	}
+
+	@Test
 	public void escapeRegex() {
 		assertEquals("a\\.b\\(c\\)\\+\\$", CacheBanHandler.escapeRegex("a.b(c)+$"));
 	}

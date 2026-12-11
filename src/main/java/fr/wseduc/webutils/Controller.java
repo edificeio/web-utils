@@ -241,12 +241,13 @@ public abstract class Controller extends Renders {
 	}
 
 	/**
-	 * @return the handler adding the Varnish ban headers if the method is annotated by {@link CacheBan}, else null
+	 * @return the handler adding the Varnish ban headers if the method is annotated by {@link CacheBan}
+	 * and {@code ban-cache-enabled} is true in the config, else null
 	 * @throws IllegalArgumentException if the annotation is invalid
 	 */
 	private CacheBanHandler cacheBanHandler(String method) throws NoSuchMethodException {
 		return CacheBanHandler.of(this.getClass().getMethod(method, HttpServerRequest.class)
-				.getAnnotation(CacheBan.class));
+				.getAnnotation(CacheBan.class), config);
 	}
 
 	private void doExecuteInvoke(MethodHandle mh, HttpServerRequest request,

@@ -35,6 +35,9 @@ import java.lang.annotation.Target;
  * </ul>
  * Only responses going through Varnish (routes declared in its locations) can trigger a ban.
  * At least one criterion is required, so that the whole cache is never banned.
+ * <p>
+ * Disabled unless the module config has {@code "ban-cache-enabled": true}: the annotation
+ * is then ignored and no header is added.
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.METHOD)

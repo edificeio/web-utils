@@ -38,6 +38,7 @@ public final class CacheBanHandler {
 	public static final String BAN_HOST = "X-Ban-Host";
 	public static final String BAN_SESSION = "X-Ban-Session";
 	public static final String HOSTS_CONFIG = "cache-ban-hosts";
+	public static final String ENABLED_CONFIG = "ban-cache-enabled";
 	public static final String SESSION_COOKIE = "oneSessionId";
 
 	private final String urlRegex;
@@ -48,6 +49,20 @@ public final class CacheBanHandler {
 		this.urlRegex = urlRegex;
 		this.host = host;
 		this.session = session;
+	}
+
+	/**
+	 * @param annotation the annotation of the controller method
+	 * @param config the module config
+	 * @return the handler, or null if the annotation is null or if {@code ban-cache-enabled}
+	 * is not true in the config (the annotation is then ignored, no header is ever added)
+	 * @throws IllegalArgumentException if the annotation has no criterion
+	 */
+	public static CacheBanHandler of(CacheBan annotation, JsonObject config) {
+		if (config == null || !Boolean.TRUE.equals(config.getBoolean(ENABLED_CONFIG, false))) {
+			return null;
+		}
+		return of(annotation);
 	}
 
 	/**
