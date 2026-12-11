@@ -22,22 +22,9 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Invalidates Varnish cache entries once the annotated controller method succeeds.
- * <p>
- * On a 2xx response, the following headers are added; Varnish reads them, bans the
- * matching objects (criteria combined with AND) and strips them before answering the client:
- * <ul>
- *     <li>{@code X-Ban-Url}: the {@link #urls()} regexes (joined as {@code (a|b)} if several);</li>
- *     <li>{@code X-Ban-Host}: if {@link #host()}, {@code ^(d1|d2)$} built from the module config
- *     array {@code cache-ban-hosts}, or from the host of the current request if it is empty;</li>
- *     <li>{@code X-Ban-Session}: if {@link #session()}, the raw value of the {@code oneSessionId}
- *     cookie of the current request.</li>
- * </ul>
- * Only responses going through Varnish (routes declared in its locations) can trigger a ban.
- * At least one criterion is required, so that the whole cache is never banned.
- * <p>
+ * Invalidates cache entries once the annotated controller method succeeds.
  * Disabled unless the module config has {@code "ban-cache-enabled": true}: the annotation
- * is then ignored and no header is added.
+ * is then ignored and no mechanism is triggered.
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.METHOD)

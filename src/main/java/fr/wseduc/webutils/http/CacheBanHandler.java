@@ -30,7 +30,18 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Adds the {@code X-Ban-*} headers described by a {@link CacheBan} annotation to successful responses.
+ * Adds {@code X-Ban-*} headers to successful responses.
+ * <p>
+ * On a 2xx response, the following headers are added:
+ * <ul>
+ *     <li>{@code X-Ban-Url}: the urls() regexes (joined as {@code (a|b)} if several);</li>
+ *     <li>{@code X-Ban-Host}: if host(), {@code ^(d1|d2)$} built from the module config
+ *     array {@code cache-ban-hosts}, or from the host of the current request if it is empty;</li>
+ *     <li>{@code X-Ban-Session}: if session(), the raw value of the {@code oneSessionId}
+ *     cookie of the current request.</li>
+ * </ul>
+ * At least one criterion is required, so that the whole cache is never banned.
+ * <p>
  */
 public final class CacheBanHandler {
 
